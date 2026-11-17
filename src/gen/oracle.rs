@@ -5,6 +5,7 @@ use uniffi_bindgen::interface::{Argument, AsType, Callable, FfiType, Object, Typ
 use uniffi_bindgen::ComponentInterface;
 
 // use super::render::{AsRenderable, Renderable};
+use super::render::TypeHelperRenderer;
 use super::{callback_interface, compounds, custom, enums, objects, records};
 use crate::gen::{primitives, CodeType};
 
@@ -201,6 +202,7 @@ impl DartCodeOracle {
         receiver: bool,
         status: Option<dart::Tokens>,
         overrides: Option<&[dart::Tokens]>,
+        type_helper: &dyn TypeHelperRenderer,
     ) -> dart::Tokens {
         let mut names: std::collections::HashSet<String> =
             arguments.iter().map(|arg| Self::var_name(arg.name())).collect();
@@ -223,7 +225,11 @@ impl DartCodeOracle {
         if let Some(expressions) = overrides {
             lowered.extend_from_slice(expressions);
         } else {
-            lowered.extend(arguments.iter().map(|arg| Self::lower_arg_with_callback_handling(arg)));
+            lowered.extend(
+                arguments
+                    .iter()
+                    .map(|arg| Self::lower_arg_with_callback_handling(arg, type_helper)),
+            );
         }
         let needs_ownership =
             receiver || arguments.iter().any(|arg| Self::argument_owns_resources(&arg.as_type()));
@@ -267,8 +273,12 @@ impl DartCodeOracle {
         }
     }
 
-    pub fn type_lower_fn(ty: &Type, inner: dart::Tokens) -> dart::Tokens {
-        let inner = super::unsigned::normalize_for_lower(ty, inner);
+    pub fn type_lower_fn(
+        ty: &Type,
+        inner: dart::Tokens,
+        type_helper: &dyn TypeHelperRenderer,
+    ) -> dart::Tokens {
+        let inner = super::unsigned::normalize_for_lower(ty, inner, type_helper);
         match ty {
             Type::Int8
             | Type::Int16
@@ -392,9 +402,10 @@ impl DartCodeOracle {
         args: Vec<dart::Tokens>,
     ) -> dart::Tokens {
         match ret_type {
-            Type::Custom { builtin, .. } => {
-                Self::callback_return_handling(builtin, method_name, args)
-            }
+            // A custom type's own converter lowers it to its builtin's FFI
+            // value, which the final arm writes to the slot for that FFI type.
+            // It must not recurse into the builtin's converter: a custom type
+            // configured with `custom_types` isn't the builtin in Dart.
             Type::Boolean => {
                 // For boolean return values
                 quote!(
@@ -535,8 +546,11 @@ impl DartCodeOracle {
     }
 
     /// Lower arguments, including callback values, to their UniFFI wire types.
-    pub fn lower_arg_with_callback_handling(arg: &Argument) -> dart::Tokens {
-        Self::type_lower_fn(&arg.as_type(), quote!($(Self::var_name(arg.name()))))
+    pub fn lower_arg_with_callback_handling(
+        arg: &Argument,
+        type_helper: &dyn TypeHelperRenderer,
+    ) -> dart::Tokens {
+        Self::type_lower_fn(&arg.as_type(), quote!($(Self::var_name(arg.name()))), type_helper)
     }
 
     pub fn object_interface_name(_ci: &ComponentInterface, obj: &Object) -> String {
