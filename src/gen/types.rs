@@ -733,6 +733,44 @@ pub fn runtime_scaffolding(ci: &ComponentInterface) -> dart::Tokens {
             }
 
             $(doc_comment(&[
+                "Frees a Rust object once its Dart object is unreachable.",
+                "",
+                "With the callback relay bundled, a `NativeFinalizer` hands the object",
+                "to the relay's free thread. It also runs after the object's isolate",
+                "has exited, for example in a hot restart, which a `Finalizer` never",
+                "does, so the Rust objects of an exited isolate are freed too. Without",
+                "the relay, a `Finalizer` frees the object on this isolate's event loop.",
+            ]))
+            final class UniffiObjectFinalizer {
+                UniffiObjectFinalizer(this._free, NativeFinalizer? Function() native)
+                    : _native = native();
+
+                final void Function(int) _free;
+                final NativeFinalizer? _native;
+                late final Finalizer<int> _fallback = Finalizer<int>(_free);
+
+                void attach(Finalizable value, int handle, {required Object detach}) {
+                    final native = _native;
+                    if (native != null) {
+                        // A NativeFinalizer's token is a pointer. A Rust object's
+                        // handle is its pointer, so it fits on 32-bit targets too.
+                        native.attach(value, Pointer<Void>.fromAddress(handle), detach: detach);
+                    } else {
+                        _fallback.attach(value, handle, detach: detach);
+                    }
+                }
+
+                void detach(Object detach) {
+                    final native = _native;
+                    if (native != null) {
+                        native.detach(detach);
+                    } else {
+                        _fallback.detach(detach);
+                    }
+                }
+            }
+
+            $(doc_comment(&[
                 "Completes once this isolate has run every callback that Rust queued to",
                 "it before this call.",
                 "",
