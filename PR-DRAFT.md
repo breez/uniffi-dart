@@ -213,9 +213,12 @@ that one warning names them, and that a call from another thread still aborts.
 Generator unit tests cover each slot's delivery, the ABI hash, and the warning
 literal.
 
-`cargo test --workspace` passes on macOS arm64 with Dart 3.14.0: all 45 test
-targets, 318 Dart cases. `cargo clippy --workspace --all-targets -D warnings`
-and `cargo fmt --check` are clean. The generated relay crates for the
+On main at `66e5312` (with #181 and #183), `cargo test --all --all-features`
+passes on macOS arm64 with Dart 3.14.1: all 30 fixture test targets, 355 Dart
+cases. `callback-relay` runs once with the relay library and once without, and
+each run skips the other's cases. CI's `cargo clippy` command and
+`cargo fmt --check` are clean. The rest of this paragraph predates that rebase.
+The generated relay crates for the
 `callback-relay`, `callbacks` and `dart_async` fixtures are clippy-clean with
 `-D warnings` on Rust 1.85.0 and on stable. #186's generated probe passes in JIT
 and AOT on both commits, and the first commit alone passes the companion's unit
