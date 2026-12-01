@@ -8,7 +8,7 @@ Branches that could become upstream PRs are based on upstream main
 (`Uniffi-Dart/uniffi-dart`, 0.31). The rest are based on the port.
 
 Started from upstream main at `ab977ca`. Upstream main is merged in as it
-moves (now `304bae0`).
+moves (now `66e5312`).
 
 Pushes to `origin` (github.com/breez/uniffi-dart, which the SDK installs from)
 need Ross's go each time. Every update here reports whether it needs pushing.
@@ -20,16 +20,15 @@ upstream supports.
 
 ## Upstream status
 
-Last checked 2026-11-20 against `Uniffi-Dart/uniffi-dart`. The fork's base is
-upstream main at `304bae0` (`ab977ca` plus #197).
+Last checked 2026-12-01 against `Uniffi-Dart/uniffi-dart`. The fork's base is
+upstream main at `66e5312` (`304bae0` plus the merges of #183 and #181 on
+2026-11-28).
 
 Carried PRs, at the head the fork has:
 
 | PR | Head in the fork | Carried as |
 |---|---|---|
 | #178 | `7b74171` | `upstream-pr-178` |
-| #181 | `8d15f6a` | `savage-pr-181-on-0.29` (plus `a2944e7`) |
-| #183 | `67d487c` | `upstream-pr-183` |
 | #188 | `f0b7a21` | `savage-pr-188-on-0.29` |
 | #190 | `697036b` | `savage-pr-190-on-0.29`, adapted (Rust-future part only) |
 | #196 | `de8675a` | `upstream-pr-196` |
@@ -38,12 +37,15 @@ Watched, not carried: #191 (Rust `Display` for error messages, would fix
 exceptions without a message; a reviewer saw `argument_rollback` fail on macOS
 arm64 with its formatting tests in the same run), #149 (UniFFI 0.32, sets how far the 0.29 port
 drifts), and any new PR touching the callback listeners or relay, custom
-types, callback names or u64 callback results.
+types, callback names, u64 callback results, record or enum equality, or sealed
+enums.
 
 To compare against upstream:
 
+Run it in bash, since zsh doesn't split `$PRS`.
+
 ```sh
-PRS="178 181 183 188 190 196 191 149"
+PRS="178 188 190 196 191 149"
 # The + lets a rebased PR head replace the old one. Without it, git fetch keeps the old head.
 git fetch upstream main $(for p in $PRS; do printf '+pull/%s/head:refs/remotes/upstream/pr/%s ' $p $p; done)
 git rev-parse --short upstream/main        # expect the base above
@@ -51,7 +53,7 @@ for p in $PRS; do echo "#$p $(git rev-parse --short upstream/pr/$p)"; done   # e
 for p in $PRS; do gh pr view $p -R Uniffi-Dart/uniffi-dart \
   --json number,state,isDraft,updatedAt --jq '"#\(.number) \(.state) draft=\(.isDraft) \(.updatedAt)"'; done
 # Comments and reviews since the last check
-since=2026-11-17T00:00:00Z
+since=2026-12-01T00:00:00Z
 for p in $PRS; do
   gh api "repos/Uniffi-Dart/uniffi-dart/issues/$p/comments?since=$since" --jq ".[] | \"#$p comment \(.user.login) \(.created_at)\""
   gh api "repos/Uniffi-Dart/uniffi-dart/pulls/$p/comments?since=$since" --jq ".[] | \"#$p review comment \(.user.login) \(.path)\""
@@ -70,8 +72,8 @@ moves to the merged table and becomes part of the base.
 | Item | Upstream | Same as upstream? | Converges by |
 |---|---|---|---|
 | UniFFI 0.29.4 port (`savage-uniffi-v0.29.4`) | Fork-only, the allowed exception | No, by design | Dropped when the SDK moves to UniFFI 0.31 or later and uses upstream releases. |
-| #183 roll back owned arguments | Open, chavic. Approved by reez on 2026-11-17, and the approval carried over when it was rebased onto `304bae0` on 2026-11-20 | Yes, at its head `67d487c`, a rebase of `ccc93d6` with the same patches | Upstream merge. |
-| #181 wire types in callbacks | Open, chavic. Approved by reez on 2026-11-17, and the approval carried over when it was rebased onto `304bae0` on 2026-11-20 | Yes, at its head `8d15f6a` (a rebase of `325c0ea` with the same patches), plus one 0.29-only test change (`a2944e7`): a foreign trait returned through Rust comes back as a Rust-backed wrapper on 0.29 | Upstream merge. The test change goes with the port. |
+| #183 roll back owned arguments | Merged upstream on 2026-11-28 (`ae66ce8`) | Yes, in the base, at the head `67d487c` the fork carried | Done. |
+| #181 wire types in callbacks | Merged upstream on 2026-11-28 (`66e5312`) | Yes, in the base, at the head `8d15f6a` the fork carried, plus one 0.29-only test change (`a2944e7`): a foreign trait returned through Rust comes back as a Rust-backed wrapper on 0.29 | Done. The test change goes with the port. |
 | #178 `status` argument names | Open, chavic. Approved by DenisovAV on 2026-11-17, and the approval carried over when it was rebased onto `304bae0` on 2026-11-20 | Yes, at its head `7b74171`, a rebase of `9573490` with the same patches. The merge resolutions with #181 and #183 are what upstream needs too | Upstream merge. |
 | #196 `Error` inside type names | Open, ThoreKoritzius | Yes, at its head `de8675a`. It was force-pushed from `c356e4f` with 112 more fixture lines and the same generator change | Upstream merge. |
 | `savage-fix-enum-field-error-names` | Ours. Superseded by #196, not to be PR'd | Nothing of it is left: its code change is identical to #196's, and its fixture was removed (`df4ea33`), so the fork carries #196 as it stands | Nothing to converge. |
@@ -118,6 +120,7 @@ moves to the merged table and becomes part of the base.
 | `upstream-pr-178`, `savage-pr-181-on-0.29`, `upstream-pr-183` (again) | upstream main, port, upstream main | chavic rebased #178, #181, #183 and #190 onto upstream main at `304bae0` on 2026-11-20, with the same patches. The merges record the new heads without changing the tree. #178 and #183 merge with `-s ours`, since this branch already has their patches and `304bae0`, and a content merge would conflict with later changes to their lines. #181's port branch merges its new head for real, bringing #197 and keeping `a2944e7`'s 0.29 test. #190's adaptation is unchanged. |
 | `savage-record-equality-on-0.29` | port | Ours, from `savage-record-equality` (upstream main, upstreamable). Records and the variant classes of enums with fields get `operator ==` and `hashCode`, as in UniFFI's Kotlin, Swift and Python bindings, so they work in `Set`s, as `Map` keys and for change detection. Lists (including `Uint8List`) and maps compare by contents, deeply, through `uniffiDeepEquals` and `uniffiDeepHash` in the shared runtime. Nested records and enums use their own `==`. Objects keep identity unless they export `Eq` and `Hash`. Variants without fields are equal by type. Error enums follow Swift (value equality) rather than Kotlin, whose exception classes keep identity, so a caught error equals one built in Dart. Exported `Eq`/`Hash` on records and enums (UniFFI 0.30 and later) isn't used: equality is always structural. `copyWith` is not included. Fixture `value-equality`. The merge resolves import conflicts with custom-type config's defaults and the comment helpers. A second merge brings `2d134e9`: the generated `==` and `hashCode` name no types, since the proc-macro fixtures' type named `Object` and field named `bool` shadowed `dart:core`'s. |
 | `savage-sealed-enums-on-0.29` | port | Ours, from `savage-sealed-enums` (upstream main, upstreamable). Enums with fields are a `sealed class` instead of an `abstract class`, so a switch over the variant classes is exhaustive: it needs no default when it covers every variant, and one that misses a variant is a compile error, as with freezed unions. Code outside the bindings can no longer extend or implement the base class. A `default:` in a switch statement that already covers every variant gets the analyzer's `unreachable_switch_default` warning, and a trailing `_ =>` in a switch expression gets `unreachable_switch_case` (checked with Dart 3.14.1). The proc-macro fixture switches over an enum and an error enum without a default. |
+| upstream main at `66e5312` | upstream main | #183 and #181 merged upstream on 2026-11-28, at `67d487c` and `8d15f6a`, the heads this branch already carries. Both upstream merge commits (`ae66ce8`, `66e5312`) are clean merges with no hand resolution, so the tree here is unchanged. The fork's base moves from `304bae0` to `66e5312`. |
 
 ## Not taken
 
