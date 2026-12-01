@@ -36,7 +36,8 @@ either. `Pointer.fromFunction` accepts static methods, so nothing else changes.
 These were never meant as API, but they were public, and a few fixture tests
 call them directly to check completion and cleanup paths. Those tests now use
 the class, for example
-`UniffiCallbackInterfaceAsyncByteSourceImpl.valueCallback(...)`. The CHANGELOG
+`UniffiCallbackInterfaceAsyncByteSourceImpl.valueCallback(...)`, and so does
+#183's `argument-rollback` fixture, which frees its callbacks directly. The CHANGELOG
 says so for anyone else who did the same.
 
 ### Testing
@@ -47,8 +48,8 @@ its bindings fail `dart analyze` with nine `duplicate_definition` errors,
 covering every kind of collision above. With this change it compiles and its tests pass,
 including calls through every callback.
 
-`cargo test --workspace` passes on macOS arm64 with Dart 3.14.0: all 38 test
-targets, 271 Dart cases. `cargo clippy --workspace --all-targets -D warnings`
-and `cargo fmt --check` are clean. The generated dispatch probe from #186
-passes in JIT and AOT, since dispatch installs its vtables through the same
-code.
+On main at `66e5312` (with #181 and #183), `cargo test --all --all-features`
+passes on macOS arm64 with Dart 3.14.1: all 29 fixture test targets, 308 Dart
+cases. CI's `cargo clippy` command and `cargo fmt --check` are clean. Before
+that rebase, the generated dispatch probe from #186 passed in JIT and AOT,
+since dispatch installs its vtables through the same code.
