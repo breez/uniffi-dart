@@ -120,13 +120,13 @@ void main() {
   final initialHandle = FfiConverterCallbackInterfaceConsumer.lower(
     ReentrantConsumer(),
   );
-  consumerFreeCallback(initialHandle);
+  UniffiCallbackInterfaceConsumerImpl.uniffiFree(initialHandle);
   final returningHandle = FfiConverterCallbackInterfaceReturningConsumer.lower(
     Returning(),
   );
-  returningConsumerFreeCallback(returningHandle);
+  UniffiCallbackInterfaceReturningConsumerImpl.uniffiFree(returningHandle);
   final pureHandle = FfiConverterCallbackInterfacePureConsumer.lower(Pure());
-  pureConsumerFreeCallback(pureHandle);
+  UniffiCallbackInterfacePureConsumerImpl.uniffiFree(pureHandle);
   tracker.calloc.retainForProcessLifetime();
   tearDown(() {
     tracker.calloc.reset();
