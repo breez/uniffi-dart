@@ -126,6 +126,7 @@ pub fn generate_enum(obj: &Enum, type_helper: &dyn TypeHelperRenderer) -> dart::
         }
     } else {
         let mut variants = vec![];
+        let mut factories = vec![];
 
         // helper functions to get the sanitized field name and type strings
         fn field_name(field: &Field, field_num: usize) -> String {
@@ -195,27 +196,37 @@ pub fn generate_enum(obj: &Enum, type_helper: &dyn TypeHelperRenderer) -> dart::
             }
             let variant_dart_cls_name = &variant_class_name(variant_obj.name());
 
-            // Prepare constructor parameters
-            let constructor_params = variant_obj
+            // Prepare constructor parameters. The sealed class's factory for this
+            // variant redirects to the constructor, so it takes the same
+            // parameters, without `this.`.
+            let named = variant_obj.fields().len() > 1;
+            let (constructor_params, factory_params): (Vec<_>, Vec<_>) = variant_obj
                 .fields()
                 .iter()
                 .enumerate()
                 .map(|(i, field)| {
                     let param_name = field_name(field, i);
                     let param_type = field_type(field, type_helper);
-                    if variant_obj.fields().len() > 1 {
-                        quote!(required $param_type this.$param_name)
-                    } else {
-                        quote!($param_type this.$param_name)
-                    }
+                    let required = if named { quote!(required) } else { quote!() };
+                    (
+                        quote!($(&required) $(&param_type) this.$(&param_name)),
+                        quote!($required $param_type $param_name),
+                    )
                 })
-                .collect::<Vec<_>>();
+                .unzip();
 
-            let constructor_param_list = if variant_obj.fields().len() > 1 {
-                quote!({ $( for p in constructor_params => $p, ) })
-            } else {
-                quote!($( for p in constructor_params => $p, ))
+            let param_list = |params: Vec<dart::Tokens>| {
+                if named {
+                    quote!({ $( for p in params => $p, ) })
+                } else {
+                    quote!($( for p in params => $p, ))
+                }
             };
+            let constructor_param_list = param_list(constructor_params);
+            let factory_name = DartCodeOracle::enum_variant_name(variant_obj.name());
+            factories.push(quote!(
+                factory $dart_cls_name.$factory_name($(param_list(factory_params))) = $variant_dart_cls_name;
+            ));
 
             // Nested fields use their buffer readers/writers directly, including flat enums.
             let field_read_code: Vec<dart::Tokens> = variant_obj.fields().iter().enumerate().map(|(i, field)| {
@@ -336,9 +347,16 @@ pub fn generate_enum(obj: &Enum, type_helper: &dyn TypeHelperRenderer) -> dart::
         };
 
         // Sealed, so a switch over the variant classes is checked for
-        // exhaustiveness, as with Dart's own enums for the flat case above.
+        // exhaustiveness, as with Dart's own enums for the flat case above. A
+        // factory per variant, such as `Shape.circle(...)`, lets callers build a
+        // variant with a Dart 3.10 dot shorthand, `.circle(...)`, where the
+        // enum's type is expected.
         quote! {
             sealed class $dart_cls_name $implements_exception {
+                const $dart_cls_name();
+
+                $(for factory in factories join ($['\r']) => $factory)
+
                 RustBuffer lower();
                 int allocationSize();
                 int write( Uint8List buf);
