@@ -110,16 +110,18 @@ its sync and async void calls panicked in Rust with `Callback interface
 failure: UnexpectedUniFFICallbackError(reason: "UniFfi::UnexpectedStaleHandle")`.
 
 The `dart_async` completion tests now check that the out-param is left
-untouched, including for a late success or error.
+untouched, including for a late success or error. #183's `argument-rollback`
+fixture awaits `uniffiCallbackBarrier()` before two of its handle counts, since
+Rust now frees the callback object through a listener after the call.
 
 With async methods and frees switched back to `Pointer.fromFunction`, the child
 aborts with the #161 error and both fixture tests fail.
 
-`cargo test --workspace` passes on macOS arm64 with Dart 3.14.0: all 38 test
-targets, 283 Dart cases. `cargo clippy --workspace --all-targets -D warnings`
-and `cargo fmt --check` are clean. The generated dispatch probe passes in JIT
-and AOT, with the companion built on Rust 1.85.0 (1.85.1 wasn't installed). I
-also ran the fixtures on Android (an arm64 emulator and a 32-bit Galaxy A13)
+On main at `66e5312` (with #181 and #183), `cargo test --all --all-features`
+passes on macOS arm64 with Dart 3.14.1: all 29 fixture test targets, 320 Dart
+cases. CI's `cargo clippy` command and `cargo fmt --check` are clean. Before
+that rebase, the generated dispatch probe passed in JIT and AOT, with the
+companion built on Rust 1.85.0 (1.85.1 wasn't installed). I also ran the fixtures on Android (an arm64 emulator and a 32-bit Galaxy A13)
 from a UniFFI 0.29 port of an earlier opt-in version of this change, but not
 this branch.
 
