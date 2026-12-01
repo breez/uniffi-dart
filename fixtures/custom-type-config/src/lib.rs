@@ -149,12 +149,13 @@ impl Vault {
     }
 }
 
-/// A callback interface with custom-typed arguments and returns. A callback
-/// returning a custom type over a scalar, like `Money`, needs #162's fix.
+/// A callback interface with custom-typed arguments and returns, including a
+/// custom type over a scalar (`Money`).
 #[uniffi::export(callback_interface)]
 pub trait Ledger: Send + Sync {
     fn record(&self, amount: u128, from: Url);
     fn balance(&self) -> u128;
+    fn cash(&self) -> Money;
 }
 
 /// A foreign-implementable trait, sync and async.
@@ -164,6 +165,7 @@ pub trait Pricer: Send + Sync {
     fn price(&self, item: Url) -> u128;
     async fn price_async(&self, item: Url) -> u128;
     fn cents(&self, price: Money) -> u128;
+    fn discount(&self, price: Money) -> Money;
 }
 
 #[uniffi::export]
@@ -180,6 +182,16 @@ pub fn price_of(pricer: Arc<dyn Pricer>, item: Url) -> u128 {
 #[uniffi::export]
 pub async fn price_of_async(pricer: Arc<dyn Pricer>, item: Url) -> u128 {
     pricer.price_async(item).await
+}
+
+#[uniffi::export]
+pub fn cash_in(ledger: Box<dyn Ledger>) -> Money {
+    ledger.cash()
+}
+
+#[uniffi::export]
+pub fn discounted(pricer: Arc<dyn Pricer>, price: Money) -> Money {
+    pricer.discount(price)
 }
 
 #[uniffi::export]

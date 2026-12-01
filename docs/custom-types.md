@@ -71,8 +71,3 @@ default when it's null:
 // #[uniffi(default = "100")] pub amount: u128
 Order({U128? amount}) : amount = amount ?? BigInt.parse('100');
 ```
-
-## Limits
-
-A synchronous callback method that returns a custom type over a scalar, such as
-`i64`, doesn't generate valid Dart yet, configured or not (#162).
