@@ -89,9 +89,10 @@ the first commit, it stayed alive. Every other object fixture now also runs thro
 `NativeFinalizer`, since the harness bundles the companion whenever generation
 writes one, which covers `dispose()` detaching it.
 
-`cargo test --workspace` passes on macOS arm64 with Dart 3.14.0: all 46
-test targets, 322 Dart cases. `cargo clippy --workspace --all-targets -D
-warnings` and `cargo fmt --check` are clean. The generated companions of the
-`callback-relay`, `dart_async` and `hello_world` fixtures are clippy-clean with
-`-D warnings` on Rust 1.85.0 and on stable, and #186's generated probe passes
+On main at `66e5312` (with #181 and #183), `cargo test --all --all-features`
+passes on macOS arm64 with Dart 3.14.1: all 30 fixture test targets, 359 Dart
+cases. CI's `cargo clippy` command and `cargo fmt --check` are clean. Before
+that rebase, the generated companions of the
+`callback-relay`, `dart_async` and `hello_world` fixtures were clippy-clean with
+`-D warnings` on Rust 1.85.0 and on stable, and #186's generated probe passed
 in JIT and AOT.
