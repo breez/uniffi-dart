@@ -18,6 +18,9 @@ class DartLedger implements Ledger {
 
   @override
   BigInt balance() => recorded;
+
+  @override
+  Money cash() => const Money.fromCents(250);
 }
 
 class DartPricer implements Pricer {
@@ -29,6 +32,9 @@ class DartPricer implements Pricer {
 
   @override
   BigInt cents(Money price) => BigInt.from(price.cents);
+
+  @override
+  Money discount(Money price) => Money.fromCents(price.cents ~/ 2);
 }
 
 Wallet wallet({BigInt? balance}) => Wallet(
@@ -125,6 +131,7 @@ void main() {
       big,
     );
     expect(ledger.lastFrom, Uri.parse('https://from.example'));
+    expect(cashIn(ledger: DartLedger()), const Money.fromCents(250));
   });
 
   test('foreign trait arguments and returns, sync and async', () async {
@@ -133,5 +140,6 @@ void main() {
     expect(priceOf(pricer: pricer, item: item), big);
     expect(await priceOfAsync(pricer: pricer, item: item), big);
     expect(centsOf(pricer: pricer, price: const Money.fromCents(100)), BigInt.from(100));
+    expect(discounted(pricer: pricer, price: const Money.fromCents(100)), const Money.fromCents(50));
   });
 }
