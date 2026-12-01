@@ -135,6 +135,28 @@ void main() {
       }
     });
 
+    // The sealed class has a factory per variant, so a dot shorthand builds a
+    // variant wherever the enum's type is expected.
+    test('enums with fields have a factory per variant', () {
+      final List<MixedEnum> values = [
+        .none(),
+        .string('s'),
+        .int(3),
+        .both(v0: 's', v1: 3),
+      ];
+      expect(values.map((value) => value.runtimeType).toList(), [
+        NoneMixedEnum,
+        StringMixedEnum,
+        IntMixedEnum,
+        BothMixedEnum,
+      ]);
+      expect((values[3] as BothMixedEnum).v1, 3);
+      expect(
+        BasicException.unexpectedError('reason'),
+        isA<UnexpectedExceptionBasicException>(),
+      );
+    });
+
     test('callback interfaces', () {
       final callback = DartTestCallback();
 
