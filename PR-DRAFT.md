@@ -66,7 +66,7 @@ Those wrappers are what #186's validation rejections protect, so the relay
 has none of them. The fixtures cover async APIs, Rust objects, and foreign
 traits passed through callbacks. External types and multiple components share
 one companion by construction, but no fixture here exercises them. The native
-side uses `u64` handles throughout. 32-bit Dart-side handle lowering is #190's.
+side uses `u64` handles throughout, as the Dart side does since #190.
 `callback_dispatch` keeps one thing the relay can't do: a synchronous Rust call
 made from Dart that waits for a callback on another thread.
 
@@ -127,8 +127,7 @@ the owning isolate's endpoint for each one. Each callback type keeps an inline
 vtable per isolate, and the proxies pick one by the call's handle, which is
 always the first argument. Rust still sees one vtable. A free also drops the
 handle's record. The handles come from one process-wide counter, so they're
-unique across isolates, never reused, and small enough for the pointer that
-carries them on 32-bit targets. That makes #PR1's random handle prefix
+unique across isolates and never reused. That makes #PR1's random handle prefix
 unnecessary when the companion is bundled, and it keeps working without it.
 
 An exited isolate keeps its vtables, so calls through its handles still reach
@@ -213,11 +212,12 @@ that one warning names them, and that a call from another thread still aborts.
 Generator unit tests cover each slot's delivery, the ABI hash, and the warning
 literal.
 
-On main at `66e5312` (with #181 and #183), `cargo test --all --all-features`
-passes on macOS arm64 with Dart 3.14.1: all 30 fixture test targets, 355 Dart
-cases. `callback-relay` runs once with the relay library and once without, and
-each run skips the other's cases. CI's `cargo clippy` command and
-`cargo fmt --check` are clean. The rest of this paragraph predates that rebase.
+On main at `9e212d1` (with #181, #183 and #190),
+`cargo test --all --all-features` passes on macOS arm64 with Dart 3.14.1: all
+30 fixture test targets, 357 Dart cases. `callback-relay` runs once with the
+relay library and once without, and each run skips the other's cases. CI's
+`cargo clippy` command and `cargo fmt --check` are clean. The rest of this
+paragraph predates the rebases onto those.
 The generated relay crates for the
 `callback-relay`, `callbacks` and `dart_async` fixtures are clippy-clean with
 `-D warnings` on Rust 1.85.0 and on stable. #186's generated probe passes in JIT
