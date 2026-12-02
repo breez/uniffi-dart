@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:ffi';
 import 'dart:isolate';
 
 import 'package:test/test.dart';
@@ -158,9 +157,7 @@ void main() {
     final there = await Isolate.run(() => UniffiHandleMap<int>().insert(0));
     expect(here & 1, 1);
     expect(there & 1, 1);
-    if (sizeOf<IntPtr>() == 8) {
-      expect(here, isNot(there));
-    }
+    expect(here, isNot(there));
   });
 
   test('void calls for an exited isolate\'s callback are dropped', () async {
@@ -180,7 +177,7 @@ void main() {
     expect(countHeld, throwsA(anything));
     expect(mine.messages, ['mine']);
     releaseNotifier();
-  }, skip: sizeOf<IntPtr>() == 8 ? false : 'handles have no per-isolate prefix');
+  });
 
   test('a sync method that returns a value runs on the Dart thread', () {
     expect(readStoreName(store: MemoryStore()), 'memory');

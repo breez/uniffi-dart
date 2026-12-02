@@ -57,10 +57,9 @@ still runs to completion. Rust ignores the late result.
 UniFFI keeps one vtable per callback type for the whole process. An isolate
 installs its vtable the first time it passes a callback of that type to Rust,
 replacing any earlier one. From then on, Rust calls of that type reach that
-isolate, including calls for objects registered by other isolates. On 64-bit
-targets those fail with a stale-handle error, or are dropped for methods that
-return nothing and can't throw (see [Hot restart](#hot-restart)). On 32-bit
-targets they can reach an unrelated object with the same handle.
+isolate, including calls for objects registered by other isolates. Those fail
+with a stale-handle error, or are dropped for methods that return nothing and
+can't throw (see [Hot restart](#hot-restart)).
 
 Use callbacks from one long-lived isolate, normally the main isolate. Don't pass
 callbacks to Rust from `Isolate.run`, Flutter's `compute` or any other isolate
@@ -83,8 +82,8 @@ loaded, together with every callback object and vtable that Rust holds.
   call or free of that type still targets the old isolate's listeners, and the
   process aborts.
 - After that, Rust calls the new isolate. Handles carry a random per-isolate
-  prefix on 64-bit targets, so a handle from the old isolate misses in the new
-  isolate instead of reaching an object there.
+  prefix, so a handle from the old isolate misses in the new isolate instead of
+  reaching an object there.
 - A call through an old handle to a method that returns nothing and can't
   throw, such as a logger's `log` or an event listener's `onEvent`, is dropped:
   Rust sees it succeed, and the bindings print one warning per isolate. Any

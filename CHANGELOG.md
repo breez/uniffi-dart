@@ -15,9 +15,8 @@ All notable changes to uniffi-dart will be documented in this file.
 
 ### Fixes
 
-- Give callback handles a random per-isolate prefix on 64-bit targets, so
-  handles left over from before a hot restart can't reach objects in the new
-  isolate
+- Give callback handles a random per-isolate prefix, so handles left over from
+  before a hot restart can't reach objects in the new isolate
 
 ## v0.2.1+v0.31.2
 

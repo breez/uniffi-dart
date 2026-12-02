@@ -743,12 +743,9 @@ pub fn runtime_scaffolding(ci: &ComponentInterface) -> dart::Tokens {
                 "per-isolate prefix makes those miss in the new isolate's maps instead",
                 "of reaching (or freeing) its objects. A miss fails the call, except",
                 "that `uniffiDropCallback` drops calls to methods that return nothing",
-                "and can't throw. Until callback handles are",
-                "lowered as Uint64, 32-bit targets carry them in a pointer, so they get",
-                "no prefix there.",
+                "and can't throw.",
             ]))
-            final int _uniffiHandlePrefix =
-                sizeOf<IntPtr>() == 8 ? (Random().nextInt(1 << 30) + 1) << 32 : 0;
+            final int _uniffiHandlePrefix = (Random().nextInt(1 << 30) + 1) << 32;
 
             // As of uniffi 0.30, foreign handles must always have the lowest bit set
             // This is achieved here with an odd number sequence.
