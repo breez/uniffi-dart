@@ -48,8 +48,9 @@ its bindings fail `dart analyze` with nine `duplicate_definition` errors,
 covering every kind of collision above. With this change it compiles and its tests pass,
 including calls through every callback.
 
-On main at `66e5312` (with #181 and #183), `cargo test --all --all-features`
-passes on macOS arm64 with Dart 3.14.1: all 29 fixture test targets, 308 Dart
-cases. CI's `cargo clippy` command and `cargo fmt --check` are clean. Before
-that rebase, the generated dispatch probe from #186 passed in JIT and AOT,
-since dispatch installs its vtables through the same code.
+On main at `9e212d1` (with #181, #183 and #190),
+`cargo test --all --all-features` passes on macOS arm64 with Dart 3.14.1: all
+29 fixture test targets, 310 Dart cases. CI's `cargo clippy` command and
+`cargo fmt --check` are clean. Before the rebases onto those, the generated
+dispatch probe from #186 passed in JIT and AOT, since dispatch installs its
+vtables through the same code.
