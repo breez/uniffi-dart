@@ -16,8 +16,10 @@ isolate's instance.
 A `NativeFinalizer` doesn't have that problem. The VM runs it when the object is
 collected, including after its isolate has exited, and when the isolate group
 shuts down, which is what a hot restart does. It needs a native function that
-takes one pointer, and UniFFI's free functions also take a call status, so
-#PR2's companion now provides one per object type. When the companion is
+takes one pointer, and UniFFI's free functions take a `u64` handle and a call
+status, so #PR2's companion now provides one per object type. A Rust object's
+handle is its `Arc` pointer, so it fits the finalizer's pointer token on
+32-bit targets too. When the companion is
 bundled, each object type registers its UniFFI free with it, and objects are
 attached to a `NativeFinalizer` that calls the companion. Without the
 companion, objects keep the `Finalizer`.
@@ -89,10 +91,11 @@ the first commit, it stayed alive. Every other object fixture now also runs thro
 `NativeFinalizer`, since the harness bundles the companion whenever generation
 writes one, which covers `dispose()` detaching it.
 
-On main at `66e5312` (with #181 and #183), `cargo test --all --all-features`
-passes on macOS arm64 with Dart 3.14.1: all 30 fixture test targets, 359 Dart
-cases. CI's `cargo clippy` command and `cargo fmt --check` are clean. Before
-that rebase, the generated companions of the
+On main at `9e212d1` (with #181, #183 and #190),
+`cargo test --all --all-features` passes on macOS arm64 with Dart 3.14.1: all
+30 fixture test targets, 361 Dart cases. CI's `cargo clippy` command and
+`cargo fmt --check` are clean. Before the rebases onto those, the generated
+companions of the
 `callback-relay`, `dart_async` and `hello_world` fixtures were clippy-clean with
 `-D warnings` on Rust 1.85.0 and on stable, and #186's generated probe passed
 in JIT and AOT.
