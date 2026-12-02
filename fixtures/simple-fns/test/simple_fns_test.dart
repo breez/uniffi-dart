@@ -37,35 +37,35 @@ void main() {
     group('MyHashSet Tests', () {
       test('new_set creates empty set', () {
         final set = newSet();
-        expect(setContains(set_: set, value: 'foo'), false);
-        expect(setContains(set_: set, value: 'bar'), false);
+        expect(setContains(set: set, value: 'foo'), false);
+        expect(setContains(set: set, value: 'bar'), false);
       });
 
       test('add_to_set and set_contains work together', () {
         final set = newSet();
 
         // Add items to set
-        addToSet(set_: set, value: 'foo');
-        addToSet(set_: set, value: 'bar');
+        addToSet(set: set, value: 'foo');
+        addToSet(set: set, value: 'bar');
 
         // Check that items are in set
-        expect(setContains(set_: set, value: 'foo'), true);
-        expect(setContains(set_: set, value: 'bar'), true);
+        expect(setContains(set: set, value: 'foo'), true);
+        expect(setContains(set: set, value: 'bar'), true);
 
         // Check that non-existent item is not in set
-        expect(setContains(set_: set, value: 'baz'), false);
+        expect(setContains(set: set, value: 'baz'), false);
       });
 
       test('set handles duplicate additions', () {
         final set = newSet();
 
         // Add same item multiple times
-        addToSet(set_: set, value: 'duplicate');
-        addToSet(set_: set, value: 'duplicate');
-        addToSet(set_: set, value: 'duplicate');
+        addToSet(set: set, value: 'duplicate');
+        addToSet(set: set, value: 'duplicate');
+        addToSet(set: set, value: 'duplicate');
 
         // Should still only contain it once
-        expect(setContains(set_: set, value: 'duplicate'), true);
+        expect(setContains(set: set, value: 'duplicate'), true);
       });
 
       test('set with multiple items', () {
@@ -74,17 +74,17 @@ void main() {
         // Add multiple different items
         final items = ['apple', 'banana', 'cherry', 'date'];
         for (final item in items) {
-          addToSet(set_: set, value: item);
+          addToSet(set: set, value: item);
         }
 
         // Check all items are present
         for (final item in items) {
-          expect(setContains(set_: set, value: item), true);
+          expect(setContains(set: set, value: item), true);
         }
 
         // Check non-existent items are not present
-        expect(setContains(set_: set, value: 'elderberry'), false);
-        expect(setContains(set_: set, value: 'fig'), false);
+        expect(setContains(set: set, value: 'elderberry'), false);
+        expect(setContains(set: set, value: 'fig'), false);
       });
     });
 
@@ -145,11 +145,11 @@ void main() {
 
       test('set with special characters', () {
         final set = newSet();
-        addToSet(set_: set, value: 'Hello 世界!');
-        addToSet(set_: set, value: '🌍🌎🌏');
+        addToSet(set: set, value: 'Hello 世界!');
+        addToSet(set: set, value: '🌍🌎🌏');
 
-        expect(setContains(set_: set, value: 'Hello 世界!'), true);
-        expect(setContains(set_: set, value: '🌍🌎🌏'), true);
+        expect(setContains(set: set, value: 'Hello 世界!'), true);
+        expect(setContains(set: set, value: '🌍🌎🌏'), true);
       });
     });
   });

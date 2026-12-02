@@ -12,6 +12,11 @@ All notable changes to uniffi-dart will be documented in this file.
   the new `uniffiCallbackBarrier()` to wait for calls that are already queued.
   Rust's cancellation of an async callback is no longer forwarded to Dart. See
   [docs/callback-threads.md](docs/callback-threads.md).
+- **BREAKING**: Keep Dart's built-in identifiers and contextual keywords, such
+  as `get`, `set`, `external` and `async`, as function, method, field,
+  parameter and enum value names, instead of appending `_`. Only Dart's
+  reserved words, plus `await` and `yield`, are still escaped, and type names
+  also escape built-in identifiers such as `Function`.
 
 ### Changes
 

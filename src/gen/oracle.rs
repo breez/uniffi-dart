@@ -16,7 +16,8 @@ impl DartCodeOracle {
         type_.clone().as_type().as_codetype()
     }
 
-    /// Sanitize a Dart identifier, appending an underscore if it's a reserved keyword.
+    /// Sanitize a Dart function, method, field, parameter or enum value name,
+    /// appending an underscore if Dart reserves it.
     pub fn sanitize_identifier(id: &str) -> String {
         if Self::is_reserved_identifier(id) {
             format!("{id}_")
@@ -25,14 +26,24 @@ impl DartCodeOracle {
         }
     }
 
-    /// Check if the given identifier is a reserved keyword in Dart.
+    /// Check if Dart rejects the given identifier as a name. Built-in identifiers
+    /// such as `get` are valid names, except for types (see `sanitize_type_name`).
     pub fn is_reserved_identifier(id: &str) -> bool {
         RESERVED_IDENTIFIERS.contains(&id)
     }
 
+    /// Sanitize a Dart type name. Types can't take a built-in identifier either.
+    fn sanitize_type_name(id: &str) -> String {
+        if Self::is_reserved_identifier(id) || BUILT_IN_IDENTIFIERS.contains(&id) {
+            format!("{id}_")
+        } else {
+            id.to_string()
+        }
+    }
+
     /// Get the idiomatic Dart rendering of a class name (for enums, records, errors, etc).
     pub fn class_name(nm: &str) -> String {
-        let name = Self::sanitize_identifier(&nm.to_upper_camel_case());
+        let name = Self::sanitize_type_name(&nm.to_upper_camel_case());
         // Handle the special case where the name is exactly "Error" to avoid conflicts with Dart's Exception
         if name == "Error" {
             "ErrorException".to_string()
@@ -631,71 +642,46 @@ impl DartCodeOracle {
     }
 }
 
-// https://dart.dev/guides/language/language-tour#keywords
-pub static RESERVED_IDENTIFIERS: [&str; 63] = [
+/// Words Dart rejects as any identifier: its reserved words, plus `await` and
+/// `yield`, which are reserved inside async and generator bodies, where the
+/// bindings use names. See https://dart.dev/language/keywords.
+///
+/// Built-in identifiers such as `get`, `set` or `external` and contextual
+/// keywords such as `async` or `on` aren't here. They're valid names for
+/// functions, methods, fields, parameters and enum values, so they're kept.
+pub static RESERVED_IDENTIFIERS: [&str; 35] = [
+    "assert", "await", "break", "case", "catch", "class", "const", "continue", "default", "do",
+    "else", "enum", "extends", "false", "final", "finally", "for", "if", "in", "is", "new", "null",
+    "rethrow", "return", "super", "switch", "this", "throw", "true", "try", "var", "void", "while",
+    "with", "yield",
+];
+
+/// Dart's built-in identifiers. They're valid member names, but not type names.
+/// An upper-camel-case name can only collide with `Function`.
+pub static BUILT_IN_IDENTIFIERS: [&str; 23] = [
     "abstract",
     "as",
-    "assert",
-    "async",
-    "await",
-    "break",
-    "case",
-    "catch",
-    "class",
-    "const",
-    "continue",
     "covariant",
-    "default",
     "deferred",
-    "do",
     "dynamic",
-    "else",
-    "enum",
     "export",
-    "extends",
     "extension",
     "external",
     "factory",
-    "false",
-    "final",
-    "finally",
-    "for",
     "Function",
     "get",
-    "hide",
-    "if",
     "implements",
     "import",
-    "in",
     "interface",
-    "is",
     "late",
     "library",
     "mixin",
-    "new",
-    "null",
-    "on",
     "operator",
     "part",
     "required",
-    "rethrow",
-    "return",
     "set",
-    "show",
     "static",
-    "super",
-    "switch",
-    "sync",
-    "this",
-    "throw",
-    "true",
-    "try",
     "typedef",
-    "var",
-    "void",
-    "while",
-    "with",
-    "yield",
 ];
 
 pub trait AsCodeType {
@@ -739,5 +725,33 @@ impl<T: AsType> AsCodeType for T {
                 Box::new(custom::CustomCodeType::new(name, module_path, builtin))
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn built_in_identifiers_stay_member_names() {
+        for word in ["get", "set", "external", "deferred", "required", "async", "on", "static"] {
+            assert_eq!(DartCodeOracle::fn_name(word), word);
+            assert_eq!(DartCodeOracle::var_name(word), word);
+            assert_eq!(DartCodeOracle::enum_variant_name(word), word);
+        }
+    }
+
+    #[test]
+    fn reserved_words_are_escaped() {
+        assert_eq!(DartCodeOracle::fn_name("class"), "class_");
+        assert_eq!(DartCodeOracle::var_name("await"), "await_");
+        assert_eq!(DartCodeOracle::var_name("yield"), "yield_");
+        assert_eq!(DartCodeOracle::enum_variant_name("Default"), "default_");
+    }
+
+    #[test]
+    fn built_in_identifiers_are_escaped_as_type_names() {
+        assert_eq!(DartCodeOracle::class_name("function"), "Function_");
+        assert_eq!(DartCodeOracle::class_name("get"), "Get");
     }
 }

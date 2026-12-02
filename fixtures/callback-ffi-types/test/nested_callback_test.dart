@@ -11,7 +11,7 @@ class Nested implements NestedCallback {
   final Leaf leaf;
   Nested(this.leaf);
   @override
-  LeafCallback get_() => leaf;
+  LeafCallback get() => leaf;
 }
 
 class ForeignLeaf implements ForeignLeafCallback {
@@ -32,7 +32,7 @@ class ForeignNested implements NestedForeignCallback {
   }
 
   @override
-  ForeignLeafCallback get_() => leaf;
+  ForeignLeafCallback get() => leaf;
 }
 
 void main() {
