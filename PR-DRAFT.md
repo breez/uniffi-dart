@@ -41,10 +41,12 @@ last isolate to lower a callback of a given type owns that type for the whole
 process. The second commit makes handle maps start from a random per-isolate
 prefix in the upper 32 bits. After a Flutter hot restart, handles Rust kept
 from the old isolate then miss in the new isolate's maps instead of reaching,
-or freeing, the object that got the same number. It's separable if you'd
-rather take it on its own.
+or freeing, the object that got the same number. Since #190, callback handles
+cross as `Uint64` on every target, so the prefix applies on 32-bit targets
+too, which the last commit enables. They're separable if you'd rather take
+them on their own.
 
-The last commit deals with what the prefix exposes. A call through an old
+Another commit deals with what the prefix exposes. A call through an old
 handle reported a stale-handle error, which UniFFI turns into a Rust panic when
 the method has no error type. In an app built with `panic = "abort"`, a hot
 restart then ended the process at the first log line or event after the
@@ -92,9 +94,6 @@ applies to async APIs, objects and external types too.
 - A synchronous Rust call made from Dart that blocks until an async callback
   completes deadlocks, because the isolate's thread is blocked in Rust. That
   was already true.
-- The handle prefix is 64-bit only. Until callback handles are lowered as
-  `Uint64` (#190), 32-bit targets carry them in a `Pointer`, which would drop
-  the prefix. #190 also touches the `dart_async` completion tests changed here.
 
 ### Testing
 
@@ -117,12 +116,13 @@ Rust now frees the callback object through a listener after the call.
 With async methods and frees switched back to `Pointer.fromFunction`, the child
 aborts with the #161 error and both fixture tests fail.
 
-On main at `66e5312` (with #181 and #183), `cargo test --all --all-features`
-passes on macOS arm64 with Dart 3.14.1: all 29 fixture test targets, 320 Dart
-cases. CI's `cargo clippy` command and `cargo fmt --check` are clean. Before
-that rebase, the generated dispatch probe passed in JIT and AOT, with the
-companion built on Rust 1.85.0 (1.85.1 wasn't installed). I also ran the fixtures on Android (an arm64 emulator and a 32-bit Galaxy A13)
+On main at `9e212d1` (with #181, #183 and #190),
+`cargo test --all --all-features` passes on macOS arm64 with Dart 3.14.1: all
+29 fixture test targets, 322 Dart cases. CI's `cargo clippy` command and
+`cargo fmt --check` are clean. Before the rebases onto those, the generated
+dispatch probe passed in JIT and AOT, with the companion built on Rust 1.85.0
+(1.85.1 wasn't installed). I also ran the fixtures on Android (an arm64 emulator and a 32-bit Galaxy A13)
 from a UniFFI 0.29 port of an earlier opt-in version of this change, but not
-this branch.
+this branch. The prefix on 32-bit targets hasn't run on a 32-bit device.
 
 Related to #161. A follow-up PR handles the sync callbacks.
