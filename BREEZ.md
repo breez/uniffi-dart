@@ -8,7 +8,7 @@ Branches that could become upstream PRs are based on upstream main
 (`Uniffi-Dart/uniffi-dart`, 0.31). The rest are based on the port.
 
 Started from upstream main at `ab977ca`. Upstream main is merged in as it
-moves (now `66e5312`).
+moves (now `9e212d1`).
 
 Pushes to `origin` (github.com/breez/uniffi-dart, which the SDK installs from)
 need Ross's go each time. Every update here reports whether it needs pushing.
@@ -20,9 +20,8 @@ upstream supports.
 
 ## Upstream status
 
-Last checked 2026-12-01 against `Uniffi-Dart/uniffi-dart`. The fork's base is
-upstream main at `66e5312` (`304bae0` plus the merges of #183 and #181 on
-2026-11-28).
+Last checked 2026-12-02 against `Uniffi-Dart/uniffi-dart`. The fork's base is
+upstream main at `9e212d1` (`66e5312` plus the merge of #190 on 2026-12-01).
 
 Carried PRs, at the head the fork has:
 
@@ -30,22 +29,24 @@ Carried PRs, at the head the fork has:
 |---|---|---|
 | #178 | `85b39c0` | `upstream-pr-178` |
 | #188 | `f0b7a21` | `savage-pr-188-on-0.29` |
-| #190 | `604d841` | `savage-pr-190-on-0.29`, adapted (Rust-future part only) |
 | #196 | `de8675a` | `upstream-pr-196` |
 
 Watched, not carried: #191 (Rust `Display` for error messages, would fix
 exceptions without a message; a reviewer saw `argument_rollback` fail on macOS
 arm64 with its formatting tests in the same run), #149 (UniFFI 0.32, sets how far the 0.29 port
-drifts), and any new PR touching the callback listeners or relay, custom
-types, callback names, u64 callback results, record or enum equality, or sealed
-enums.
+drifts), #198 (flat errors as exception classes that carry Rust's message; it
+changes `src/gen/enums.rs`, as the record-equality, sealed-enums and
+variant-factories branches do, and merges cleanly with each of them), and any
+new PR touching the callback listeners or relay, custom types, callback names,
+u64 callback results, record or enum equality, sealed enums, or variant
+factories.
 
 To compare against upstream:
 
 Run it in bash, since zsh doesn't split `$PRS`.
 
 ```sh
-PRS="178 188 190 196 191 149"
+PRS="178 188 196 191 149 198"
 # The + lets a rebased PR head replace the old one. Without it, git fetch keeps the old head.
 git fetch upstream main $(for p in $PRS; do printf '+pull/%s/head:refs/remotes/upstream/pr/%s ' $p $p; done)
 git rev-parse --short upstream/main        # expect the base above
@@ -53,7 +54,7 @@ for p in $PRS; do echo "#$p $(git rev-parse --short upstream/pr/$p)"; done   # e
 for p in $PRS; do gh pr view $p -R Uniffi-Dart/uniffi-dart \
   --json number,state,isDraft,updatedAt --jq '"#\(.number) \(.state) draft=\(.isDraft) \(.updatedAt)"'; done
 # Comments and reviews since the last check
-since=2026-12-01T00:00:00Z
+since=2026-12-02T08:36:05Z
 for p in $PRS; do
   gh api "repos/Uniffi-Dart/uniffi-dart/issues/$p/comments?since=$since" --jq ".[] | \"#$p comment \(.user.login) \(.created_at)\""
   gh api "repos/Uniffi-Dart/uniffi-dart/pulls/$p/comments?since=$since" --jq ".[] | \"#$p review comment \(.user.login) \(.path)\""
@@ -77,7 +78,7 @@ moves to the merged table and becomes part of the base.
 | #178 `status` argument names | Open, chavic. Approved by DenisovAV on 2026-11-17. Rebased onto `66e5312` on 2026-11-28. DenisovAV commented the same day that `Lints (nightly)` now fails on rustc's new `duplicate_parameter_names` lint (1.102): uniffi's generated vtables name their own `uniffi_handle` parameter, which the fixture's parameter duplicates (mozilla/uniffi-rs#3094). The suggested fix is `#![allow(unknown_lints, duplicate_parameter_names)]` in the `dart_async` and `proc-macro` fixtures. Stable clippy is unaffected | Yes, at its head `85b39c0`, a rebase of `7b74171` onto #181 and #183 with the same patches. The fork already had them through its own merge resolutions | Upstream merge. If the lint allow lands in #178, it comes with the next head. |
 | #196 `Error` inside type names | Open, ThoreKoritzius | Yes, at its head `de8675a`. It was force-pushed from `c356e4f` with 112 more fixture lines and the same generator change | Upstream merge. |
 | `savage-fix-enum-field-error-names` | Ours. Superseded by #196, not to be PR'd | Nothing of it is left: its code change is identical to #196's, and its fixture was removed (`df4ea33`), so the fork carries #196 as it stands | Nothing to converge. |
-| #190 fixed-width handles | Open, chavic. Approved by reez on 2026-11-17, and the approval carried over through its rebases onto `304bae0` (2026-11-20) and `66e5312` (2026-11-28) | **No: partial.** Only the Rust-future part (`Uint64` future handles), adapted in `b3c33dd` from #190's head `41e82ed`. Its current head `604d841` is a rebase onto #181 and #183 that changes only the callback and object-handle parts of its main commit, so the adaptation stands. Its object-handle parts don't apply, since 0.29 passes objects as pointers. After its main commit `ca8b7ac`, #190 is test-only apart from `ce4fb6b`'s `Handle` field annotation, which the adaptation includes | Take #190 unchanged once the port goes. |
+| #190 fixed-width handles | Merged upstream on 2026-12-01 (`9e212d1`), at the head `604d841` | In the base, but on the port only in part, as before: the Rust-future part (`Uint64` future handles), adapted in `b3c33dd` (`savage-pr-190-on-0.29`). Its object-handle parts don't apply, since 0.29 passes objects as pointers, and on 0.29 callback interfaces already cross as `Uint64` | Done. The rest comes with the base once the port goes. |
 | #188 u64 as `BigInt` | Open draft, chavic. Its head `f0b7a21` doesn't merge cleanly with upstream main at `66e5312` (`src/gen/oracle.rs`), so the two branches of ours that sit on it, `savage-u64-callback-results-bigint` and `savage-custom-type-config-u64`, stay there until it's rebased | Yes, at its head `f0b7a21`, plus the local fix in the next row. The merge moves #183's tests to `BigInt` | Upstream merge. |
 | `savage-u64-callback-results-bigint-on-0.29` | Local fix on top of #188 (`2d694b9`, on #188's head `f0b7a21`). Suggested on #188 (comment by dangeross, 2026-11-17), but not part of it | **No.** #188 types u64 callback results as `Object`, so implementers lose type checking. This types them as `BigInt` (`Future<BigInt>` when async). #188's own commits are untouched | If #188 adopts the suggestion: take #188's new head and drop this branch. If #188 rejects it: this becomes fork-only, which the rule above doesn't allow, so revert the merge. Dart callbacks that return `BigInt` keep compiling against `Object`, so the SDK needs no change for the revert. |
 | #186 opt-in callback dispatch | Merged upstream | Yes (in the base), as changed by `savage-callback-relay`: its runtime is shared with the relay, and it wakes the isolate through a port | Already upstream; the changes go up with the relay PR. |
@@ -125,6 +126,7 @@ moves to the merged table and becomes part of the base.
 | `upstream-pr-178` (third time) | upstream main | chavic rebased #178 onto `66e5312` on 2026-11-28 (`85b39c0`), adapting its two commits to #181 and #183 with the same renames. Merged with `-s ours`, as before: every line it adds to `src/gen` is already here through this branch's own merge resolutions, so the tree is unchanged. #190 was rebased the same day (`604d841`), and `savage-pr-190-on-0.29`'s adaptation is unchanged. |
 | Our upstream branches, rebased | upstream main | `savage-record-equality` (`45c96db`), `savage-sealed-enums` (`3bcc762`), `savage-fix-callback-name-collisions` (`e172852`), `savage-custom-type-config` (`ff36fab`), and the stack `savage-callback-listeners-always` (`c75133f`), `savage-callback-relay` (`6547a1a`) and `savage-native-finalizers` (`b245d26`), rebased onto upstream main at `66e5312` on 2026-12-01. The rebases needed what this branch's own merges already had. The listeners branch waits for listener frees in #183's `argument-rollback` fixture. Name collisions frees that fixture's callbacks through their classes. Custom types lowers through #183's `scoped_ffi_call` and gets back its custom-scalar callback returns, which #181 fixed (#162). Each passes the full suite with Dart 3.14.1, clippy and fmt, as does upstream main itself. Their drafts are updated, including the custom-types draft, which wrongly said #181 recurses into the builtin. Merged here with `-s ours`: everything they add is already in this branch apart from the documented 0.29 differences, so the tree is unchanged. `savage-u64-callback-results-bigint` and `savage-custom-type-config-u64` stay on #188's head. |
 | `variant-factories-on-0.29` | port | Ours, from `variant-factories` (on `savage-sealed-enums`, upstreamable). The sealed class of an enum with fields gets a factory per variant, named after the variant, that redirects to the variant's constructor and so takes the same parameters: `Seed.mnemonic(...)` builds a `MnemonicSeed`. With Dart 3.10's dot shorthands, callers write `.mnemonic(...)` where a `Seed` is expected, and calls written for flutter_rust_bridge's freezed unions keep compiling. The factories remove the class's default constructor, which the variant classes call, so it declares a `const` one. Error enums with fields get factories too. The merge passes the factories' parameters through #188's u64 input helper, as the constructors do. The proc-macro fixture builds each kind of variant with a dot shorthand. |
+| upstream main at `9e212d1` | upstream main | #190 merged upstream on 2026-12-01, at `604d841`, the head this branch's adaptation follows. The upstream merge commit is a clean merge with no hand resolution. Merged with `-s ours`: the part of #190 that applies on 0.29 is already here (`savage-pr-190-on-0.29`), and the rest changes object and callback handles that 0.29 passes differently. The tree is unchanged. The fork's base moves from `66e5312` to `9e212d1`. |
 
 ## Not taken
 
