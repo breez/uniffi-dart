@@ -2,6 +2,16 @@
 
 All notable changes to uniffi-dart will be documented in this file.
 
+## Unreleased
+
+### Breaking changes
+
+- **BREAKING**: Keep Dart's built-in identifiers and contextual keywords, such
+  as `get`, `set`, `external` and `async`, as function, method, field,
+  parameter and enum value names, instead of appending `_`. Only Dart's
+  reserved words, plus `await` and `yield`, are still escaped, and type names
+  also escape built-in identifiers such as `Function`.
+
 ## v0.2.1+v0.31.2
 
 ### Changes

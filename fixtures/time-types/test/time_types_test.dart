@@ -145,7 +145,7 @@ void main() {
   test('timestamp object constructor and methods work', () {
     final clock = TimeKeeper(value: epoch);
     try {
-      expect(clock.get_(), epoch);
+      expect(clock.get(), epoch);
       expect(
         clock
             .echo(value: epoch.add(const Duration(microseconds: 1)))
