@@ -16,7 +16,7 @@ void main() {
       // Expected: Classes with keyword names should be properly escaped
 
       final breakObj = Break();
-      final returnVal = Return(yield_: 42, async_: 43);
+      final returnVal = Return(yield_: 42, async: 43);
 
       final result = breakObj.return_(returnVal);
       expect(result, equals(returnVal));
@@ -26,17 +26,17 @@ void main() {
       // This test will fail until keyword conflict resolution is implemented
       // Expected: Record fields with keyword names should be properly escaped
 
-      final returnVal = Return(yield_: 42, async_: 43);
+      final returnVal = Return(yield_: 42, async: 43);
       expect(returnVal.yield_, equals(42));
-      expect(returnVal.async_, equals(43));
+      expect(returnVal.async, equals(43));
     });
 
     test('enum with keyword names', () {
       // This test will fail until keyword conflict resolution is implemented
       // Expected: Enums with keyword names should be properly escaped
 
-      final yieldVal = Yield.async_;
-      expect(yieldVal, equals(Yield.async_));
+      final yieldVal = Yield.async;
+      expect(yieldVal, equals(Yield.async));
     });
 
     test('callback with keyword methods', () {

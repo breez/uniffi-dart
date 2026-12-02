@@ -95,6 +95,7 @@ members = [
     "fixtures/proc-macro-no-implicit-prelude",
     "fixtures/enum_variant_collision",
     "fixtures/value-equality",
+    "fixtures/builtin-identifiers",
     #"fixtures/*",
 ]
 

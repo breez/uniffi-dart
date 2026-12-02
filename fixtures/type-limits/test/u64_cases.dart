@@ -385,7 +385,7 @@ final Map<String, FutureOr<void> Function()> u64Cases = {
     equal(aliasU64(v: 42), BigInt.from(42));
     final box = U64Box(value: u64Max);
     try {
-      equal(box.get_(), u64Max);
+      equal(box.get(), u64Max);
       equal(box.echo(value: 42), BigInt.from(42));
       equal(box.echo(value: u64Max), u64Max);
       rejects<RangeError>(() => box.echo(value: -1));
